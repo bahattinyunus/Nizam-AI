@@ -159,6 +159,24 @@ def run_robotics_sim():
     print("=" * 70)
 
 
+def run_quantum_sim():
+    """Executes Quantum Smart Drug Discovery and Quantum AI mappings."""
+    from nizam.pilots.health import SmartDrugDiscoverySimulator
+    
+    print("=" * 70)
+    print("        NİZAM-AI KUANTUM BİLGİ İŞLEM SİMÜLASYONU (AŞAMA 3)")
+    print("=" * 70)
+    
+    print("[1] Kuantum Benzerlik Algoritmalarıyla İlaç Tarama (Smart Drug Discovery)")
+    drug_sim = SmartDrugDiscoverySimulator()
+    print(" - Hedef protein quantum superposition durumuna haritalanıyor...")
+    results = drug_sim.quantum_screen_compounds(num_candidates=3)
+    
+    for idx, res in enumerate(results):
+        print(f"   {idx+1}. Aday: {res['compound_id']} | Kuantum Fidelity: {res['quantum_fidelity']:.4f} | Eşleşme: {res['potency_match']} | Motor: {res['hardware']}")
+
+    print("=" * 70)
+
 def main():
     parser = argparse.ArgumentParser(description="Nizam-AI Yönetim Arayüzü")
     group = parser.add_mutually_exclusive_group(required=True)
@@ -167,6 +185,7 @@ def main():
     group.add_argument("--benchmark", action="store_true", help="Edge AI optimizasyon testlerini çalıştırır.")
     group.add_argument("--security", action="store_true", help="Siber güvenlik ve yerel SQLite denetim raporunu gösterir.")
     group.add_argument("--robotics", action="store_true", help="Otonom robotik EKF seyrüsefer ve PQC tünel testini çalıştırır.")
+    group.add_argument("--quantum", action="store_true", help="Kuantum ilaç tarama ve simülasyon testini çalıştırır.")
     
     args = parser.parse_args()
     
@@ -180,6 +199,8 @@ def main():
         run_security_audit()
     elif args.robotics:
         run_robotics_sim()
+    elif args.quantum:
+        run_quantum_sim()
 
 if __name__ == "__main__":
     main()

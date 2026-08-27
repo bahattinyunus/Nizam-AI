@@ -82,3 +82,37 @@ class SmartDrugDiscoverySimulator:
         # Sort by similarity score
         candidates.sort(key=lambda x: x['binary_similarity_score'], reverse=True)
         return candidates
+
+    def quantum_screen_compounds(self, num_candidates: int = 5) -> List[Dict]:
+        """
+        Quantum-enhanced screening using Qiskit for computing molecular similarity.
+        """
+        from nizam.quantum import QuantumFeatureMap
+        # Use a 4-qubit feature map for 16-dimensional probabilistic vectors
+        qmap = QuantumFeatureMap(num_qubits=4)
+        
+        # We sample a subset of the 64 features for quantum mapping due to simulation limits
+        target_subset = self.target_protein[:4]
+        target_q_state = qmap.get_quantum_features(target_subset)
+        
+        candidates = []
+        for i in range(num_candidates):
+            comp_id = f"Q-ARAT-DRUG-{random.randint(100, 999)}"
+            features = np.random.randn(64).astype(np.float32)
+            
+            # Map candidate to quantum state
+            candidate_subset = features[:4]
+            candidate_q_state = qmap.get_quantum_features(candidate_subset)
+            
+            # Quantum Fidelity (Similarity between two probability distributions/states)
+            fidelity = float(np.sum(np.sqrt(target_q_state * candidate_q_state)))
+            
+            candidates.append({
+                "compound_id": comp_id,
+                "quantum_fidelity": round(fidelity, 4),
+                "potency_match": "High" if fidelity > 0.8 else "Medium" if fidelity > 0.5 else "Low",
+                "hardware": "Qiskit Aer Simulator" if qmap.has_qiskit_library else "Mathematical Fallback"
+            })
+            
+        candidates.sort(key=lambda x: x['quantum_fidelity'], reverse=True)
+        return candidates

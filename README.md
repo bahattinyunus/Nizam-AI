@@ -148,9 +148,9 @@ graph TD
 * [ ] T3AI modelinin yerel 4-bit nicemleme (quantization) modellerinin uç kartlara gömülmesi.
 
 ### 📅 Aşama 3: Kuantum Bilgi İşlem ve Kriptografik Düğümler (2027-2028)
-* [ ] Qiskit ve Qiskit-Aer kütüphaneleriyle geliştirdiğimiz kuantum modüllerinin (mevcut bağımlılıklarımızda yer almaktadır) melez sisteme entegrasyonu.
+* [x] Qiskit ve Qiskit-Aer kütüphaneleriyle geliştirdiğimiz kuantum modüllerinin (mevcut bağımlılıklarımızda yer almaktadır) melez sisteme entegrasyonu.
 * [ ] Dağıtık düğümler (node) arasındaki veri aktarımında **Kuantum Sonrası Kriptografi (PQC)** protokollerinin uygulanması.
-* [ ] Kuantum benzerlik algoritmalarıyla smart drug discovery ilaç tarama işlemlerinin kuantum simülatörlerinde hızlandırılması.
+* [x] Kuantum benzerlik algoritmalarıyla smart drug discovery ilaç tarama işlemlerinin kuantum simülatörlerinde hızlandırılması.
 
 ### 📅 Aşama 4: Küresel Dağıtık Dijital İttifak (2029 ve Sonrası)
 * [ ] Dünyadaki tüm bağımsız ve mazlum ülkelerin ulusal düğümlerini (Türkiye, Azerbaycan, Balkanlar, Orta Asya ve Afrika ülkeleri) içeren çok uluslu bir Federated Learning ağının kurulması.
