@@ -253,5 +253,136 @@ class TestNizamAI(unittest.TestCase):
         self.assertFalse(is_accepted_spoofed)
         self.assertTrue(spoofing_detected_spoofed)
 
+    def test_gemm_quantized_and_sparse(self):
+        from nizam.core_wrapper import gemm_int8_vector, gemm_int4_vector, sparse_dot_product, vector_cosine_similarity
+        
+        # Test GEMM INT8
+        w = np.array([[10, -5], [2, 4]], dtype=np.int8)
+        x = np.array([3, 2], dtype=np.int8)
+        out_int8 = gemm_int8_vector(w, x, scale_w=0.1, scale_x=0.2)
+        expected = np.dot(w.astype(np.float32), x.astype(np.float32)) * 0.02
+        np.testing.assert_allclose(out_int8, expected, atol=1e-4)
+
+        # Test GEMM INT4
+        w4 = np.array([[3, -2], [1, 2]], dtype=np.int8)
+        x4 = np.array([2, -1], dtype=np.int8)
+        out_int4 = gemm_int4_vector(w4, x4, scale_w=0.5, scale_x=0.5)
+        expected4 = np.dot(w4.astype(np.float32), x4.astype(np.float32)) * 0.25
+        np.testing.assert_allclose(out_int4, expected4, atol=1e-4)
+
+        # Test Sparse Dot Product
+        indices = [0, 2]
+        values = [2.5, -1.0]
+        dense_vec = [3.0, 100.0, 4.0]
+        dot = sparse_dot_product(indices, values, dense_vec)
+        self.assertEqual(dot, 2.5 * 3.0 + (-1.0) * 4.0)
+
+        # Test Cosine Similarity
+        vec_a = [1.0, 0.0, 0.0]
+        vec_b = [1.0, 0.0, 0.0]
+        cos_sim = vector_cosine_similarity(vec_a, vec_b)
+        self.assertAlmostEqual(cos_sim, 1.0, places=4)
+        vec_c = [0.0, 1.0, 0.0]
+        self.assertAlmostEqual(vector_cosine_similarity(vec_a, vec_c), 0.0, places=4)
+
+    def test_model_pruning_and_csr(self):
+        from nizam.pruning import ModelPruner
+        pruner = ModelPruner()
+        
+        mat = np.array([
+            [0.1, 5.0, 0.05],
+            [10.0, 0.2, 0.01],
+            [0.05, 0.02, 8.0]
+        ], dtype=np.float32)
+        
+        # Test magnitude prune
+        pruned_mat, mask, sparsity = pruner.unstructured_magnitude_prune(mat, sparsity_target=0.5)
+        self.assertGreaterEqual(sparsity, 0.44)
+        
+        # Test analyze sparsity
+        analysis = pruner.analyze_sparsity(pruned_mat)
+        self.assertIn("memory_footprint_kb", analysis)
+        self.assertIn("sparsity_percentage", analysis)
+        
+        # Test CSR and sparse matmul
+        csr = pruner.to_csr(pruned_mat)
+        x = np.array([1.0, 2.0, 3.0], dtype=np.float32)
+        sparse_res = pruner.sparse_matmul_vector(csr, x)
+        dense_res = np.dot(pruned_mat, x)
+        np.testing.assert_allclose(sparse_res, dense_res, atol=1e-5)
+
+        # Test structured channel prune
+        channel_pruned, kept, flops_red = pruner.structured_channel_prune(mat, prune_ratio=0.33)
+        self.assertEqual(channel_pruned.shape[0], 2)
+        self.assertGreater(flops_red, 0.0)
+
+    def test_differential_privacy_and_smp(self):
+        from nizam.privacy import DifferentialPrivacyEngine, SecureMultiPartyAggregator
+        
+        dp = DifferentialPrivacyEngine(epsilon_budget=5.0, target_delta=1e-5)
+        w = np.ones((4, 4), dtype=np.float32)
+        clipped_w, norm = dp.clip_gradients(w, max_l2_norm=2.0)
+        self.assertEqual(norm, 4.0)
+        self.assertAlmostEqual(float(np.linalg.norm(clipped_w)), 2.0, places=4)
+        
+        noisy_lap = dp.add_laplace_noise(clipped_w, sensitivity=1.0, epsilon=0.5)
+        self.assertEqual(noisy_lap.shape, w.shape)
+        
+        noisy_gauss = dp.add_gaussian_noise(clipped_w, sensitivity=1.0, epsilon=0.5, delta=1e-5)
+        self.assertEqual(noisy_gauss.shape, w.shape)
+        
+        rep = dp.get_privacy_report()
+        self.assertEqual(rep["spent_epsilon"], 1.0)
+        self.assertEqual(rep["remaining_epsilon"], 4.0)
+        
+        # Test SMP
+        smp = SecureMultiPartyAggregator(num_parties=4)
+        shares = smp.generate_secret_shares(w)
+        self.assertEqual(len(shares), 4)
+        reconstructed = sum(shares)
+        np.testing.assert_allclose(reconstructed, w, atol=1e-4)
+
+    def test_smart_microgrid_optimizer(self):
+        from nizam.pilots.energy import SmartMicrogridOptimizer
+        grid = SmartMicrogridOptimizer()
+        
+        # Normal step
+        step1 = grid.step_simulation(fdi_attack_active=False)
+        self.assertIn("grid_frequency_hz", step1)
+        self.assertFalse(step1["fdi_attack_active"])
+        self.assertGreater(step1["battery_soc_pct"], 0.0)
+        
+        # FDI Attack step
+        step2 = grid.step_simulation(fdi_attack_active=True)
+        self.assertTrue(step2["fdi_attack_detected"])
+
+    def test_cyber_defense_engine(self):
+        from nizam.pilots.cyber import SovereignCyberDefenseEngine
+        cyber = SovereignCyberDefenseEngine()
+        
+        # Clean stream
+        clean_res = cyber.inspect_packet_stream(packet_count=5)
+        self.assertEqual(clean_res["inspected_count"], 5)
+        self.assertEqual(clean_res["threats_detected_in_batch"], 0)
+        
+        # Injected DDoS stream
+        attack_res = cyber.inspect_packet_stream(packet_count=6, inject_attack="DDOS_SYN_FLOOD")
+        self.assertGreater(attack_res["threats_detected_in_batch"], 0)
+        self.assertEqual(attack_res["threats_list"][0]["threat_type"], "DDOS_SYN_FLOOD")
+
+    def test_quantum_kernel_and_fidelity(self):
+        from nizam.quantum import QuantumFeatureMap
+        qmap = QuantumFeatureMap(num_qubits=2)
+        
+        vec_a = [0.5, -0.5]
+        vec_b = [0.5, -0.5]
+        fidelity_self = qmap.compute_quantum_kernel(vec_a, vec_b)
+        self.assertAlmostEqual(fidelity_self, 1.0, places=2)
+        
+        vec_c = [-0.5, 0.5]
+        fidelity_diff = qmap.compute_quantum_kernel(vec_a, vec_c)
+        self.assertLess(fidelity_diff, 1.0)
+        self.assertGreaterEqual(fidelity_diff, 0.0)
+
 if __name__ == '__main__':
     unittest.main()

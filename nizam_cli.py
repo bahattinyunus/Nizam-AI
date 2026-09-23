@@ -177,6 +177,105 @@ def run_quantum_sim():
 
     print("=" * 70)
 
+def run_pruning_analysis():
+    """Executes model pruning, sparsity analysis, and FLOPs reduction benchmark."""
+    from nizam.pruning import ModelPruner
+    print("=" * 70)
+    print("        NİZAM-AI MODEL BUDAMA & SIKIŞTIRMA ANALİZİ (PRUNING)")
+    print("=" * 70)
+    
+    pruner = ModelPruner()
+    matrix_size = 512
+    weights = np.random.randn(matrix_size, matrix_size).astype(np.float32)
+    print(f" - Orijinal Model Katmanı: {matrix_size}x{matrix_size} ({weights.size:,} Parametre)")
+    
+    for sparsity in [0.30, 0.50, 0.75, 0.90]:
+        pruned_w, mask, actual_sp = pruner.unstructured_magnitude_prune(weights, sparsity)
+        analysis = pruner.analyze_sparsity(pruned_w)
+        mem = analysis["memory_footprint_kb"]
+        print(f"\n[*] Hedef Seyreklik: %{sparsity*100:.0f} | Gerçekleşen Seyreklik: %{analysis['sparsity_percentage']:.2f}")
+        print(f"    * Sıfır Olmayan Parametre: {analysis['non_zero_parameters']:,} / {analysis['total_parameters']:,}")
+        print(f"    * FP32 Boyut: {mem['fp32']:.2f} KB | Sparse CSR: {mem['sparse_csr']:.2f} KB | INT8: {mem['int8']:.2f} KB | INT4: {mem['int4']:.2f} KB")
+        print(f"    * Tahmini FLOPs Tasarrufu: %{analysis['estimated_flops_reduction_pct']:.2f}")
+        print(f"    * Mikrodenetleyici (MCU) Uyumluluğu: {'EVET (Düşük Kaynak Hazır)' if analysis['microcontroller_friendly'] else 'HAYIR'}")
+    print("=" * 70)
+
+
+def run_energy_sim():
+    """Executes Smart Microgrid simulation with False Data Injection (FDI) defense."""
+    from nizam.pilots.energy import SmartMicrogridOptimizer
+    print("=" * 70)
+    print("        NİZAM-AI AKILLI MİKROŞEBEKE OPTİMİZASYONU (NIZAM-ENERGY)")
+    print("=" * 70)
+    
+    grid = SmartMicrogridOptimizer()
+    print("[1] Normal Şebeke Dengeleme (5 Adım)")
+    for i in range(1, 6):
+        res = grid.step_simulation(fdi_attack_active=False)
+        print(f" Adım {i:02d} | Üretim: {res['total_generation_kw']} kW | Tüketim: {res['total_demand_kw']} kW | Frekans: {res['grid_frequency_hz']} Hz [{res['frequency_status']}] | Batarya: %{res['battery_soc_pct']} ({res['battery_action']})")
+        
+    print("\n[2] Siber-Fiziksel FDI Saldırı Simülasyonu (3 Adım Saldırı Altında)")
+    for i in range(1, 4):
+        res = grid.step_simulation(fdi_attack_active=True)
+        print(f" Saldırı Adımı {i:02d} | FDI Algılandı: {'EVET (Sembolik Kural Kalkanı)' if res['fdi_attack_detected'] else 'HAYIR'} | Savunma Frekansı: {res['grid_frequency_hz']} Hz | Karbon Tasarrufu: {res['carbon_saved_kg']} kg")
+    print("=" * 70)
+
+
+def run_cyber_sim():
+    """Executes wire-speed cyber threat inspection and zero-day anomaly detection."""
+    from nizam.pilots.cyber import SovereignCyberDefenseEngine
+    print("=" * 70)
+    print("        NİZAM-AI TEL HIZINDA SİBER TEHDİT İSTİHBARATI (NIZAM-CYBER)")
+    print("=" * 70)
+    
+    cyber = SovereignCyberDefenseEngine()
+    print("[1] Normal Ağ Trafiği Denetimi (10 Paket)")
+    clean_res = cyber.inspect_packet_stream(packet_count=10)
+    print(f" - İncelenen Paket: {clean_res['inspected_count']} | Tespit Edilen Tehdit: {clean_res['threats_detected_in_batch']} | Gecikme: {clean_res['wire_speed_latency_us']} us")
+    
+    print("\n[2] Sıfır-Gün ve DDoS Saldırı Enjeksiyonu (10 Paket)")
+    attack_res = cyber.inspect_packet_stream(packet_count=10, inject_attack="DDOS_SYN_FLOOD")
+    print(f" - İncelenen Paket: {attack_res['inspected_count']} | Tespit Edilen ve Engellenen: {attack_res['threats_detected_in_batch']}")
+    for threat in attack_res["threats_list"]:
+        print(f"   * [ENGEL] {threat['packet_id']} -> Tehdit: {threat['threat_type']} | Güven: %{threat['confidence']*100:.1f} | Karşı Tedbir: {threat['countermeasure']}")
+    print("=" * 70)
+
+
+def run_privacy_benchmark():
+    """Executes Differential Privacy noise injection & Secure Multi-Party Aggregation."""
+    from nizam.privacy import DifferentialPrivacyEngine, SecureMultiPartyAggregator
+    print("=" * 70)
+    print("        NİZAM-AI DİFERANSİYEL MAHREMİYET & GÜVENLİ HESAPLAMA")
+    print("=" * 70)
+    
+    dp = DifferentialPrivacyEngine(epsilon_budget=5.0, target_delta=1e-5)
+    sample_w = np.random.randn(5, 5).astype(np.float32)
+    
+    print("[1] Diferansiyel Mahremiyet (DP-SGD) Gürültü Eklenmesi")
+    clipped_w, norm = dp.clip_gradients(sample_w, max_l2_norm=1.0)
+    noisy_laplace = dp.add_laplace_noise(clipped_w, sensitivity=1.0, epsilon=0.5)
+    noisy_gauss = dp.add_gaussian_noise(clipped_w, sensitivity=1.0, epsilon=0.5, delta=1e-5)
+    report = dp.get_privacy_report()
+    
+    print(f" - Başlangıç Ağırlık Normu: {norm:.4f} -> Kırpılmış Norm: {np.linalg.norm(clipped_w):.4f}")
+    print(f" - Laplace Gürültülü Varyans: {np.var(noisy_laplace - clipped_w):.6f}")
+    print(f" - Gaussian Gürültülü Varyans: {np.var(noisy_gauss - clipped_w):.6f}")
+    print(f" - Kalan Epsilon Bütçesi: {report['remaining_epsilon']} / {report['max_epsilon']} (%{report['budget_consumed_pct']} tüketildi)")
+    print(f" - Mahremiyet Derecesi: {report['privacy_guarantee_rating']}")
+    
+    print("\n[2] Güvenli Çok Taraflı Toplama (Secure Multi-Party Aggregation)")
+    smp = SecureMultiPartyAggregator(num_parties=3)
+    shares = smp.generate_secret_shares(sample_w)
+    print(f" - 3 Ayrı Bağımsız Düğüm Parçası (Secret Shares) Üretildi.")
+    for idx, sh in enumerate(shares):
+        print(f"   * Parça #{idx+1} Norm: {np.linalg.norm(sh):.4f}")
+    
+    reconstructed = sum(shares)
+    matches = bool(np.allclose(reconstructed, sample_w, atol=1e-4))
+    print(f" - Ham Veri Gözükmeden Düğümlerde Birleştirme Doğruluğu: {'%100 BAŞARILI' if matches else 'BAŞARISIZ'}")
+    print("=" * 70)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Nizam-AI Yönetim Arayüzü")
     group = parser.add_mutually_exclusive_group(required=True)
@@ -186,6 +285,10 @@ def main():
     group.add_argument("--security", action="store_true", help="Siber güvenlik ve yerel SQLite denetim raporunu gösterir.")
     group.add_argument("--robotics", action="store_true", help="Otonom robotik EKF seyrüsefer ve PQC tünel testini çalıştırır.")
     group.add_argument("--quantum", action="store_true", help="Kuantum ilaç tarama ve simülasyon testini çalıştırır.")
+    group.add_argument("--prune", action="store_true", help="Model budama (pruning) ve seyreklik analizini çalıştırır.")
+    group.add_argument("--energy", action="store_true", help="Akıllı mikroşebeke enerji optimizasyon simülasyonunu çalıştırır.")
+    group.add_argument("--cyber", action="store_true", help="Tel hızında siber tehdit istihbaratı ve saldırı engelleme testini çalıştırır.")
+    group.add_argument("--privacy", action="store_true", help="Diferansiyel mahremiyet ve güvenli hesaplama testini çalıştırır.")
     
     args = parser.parse_args()
     
@@ -201,6 +304,14 @@ def main():
         run_robotics_sim()
     elif args.quantum:
         run_quantum_sim()
+    elif args.prune:
+        run_pruning_analysis()
+    elif args.energy:
+        run_energy_sim()
+    elif args.cyber:
+        run_cyber_sim()
+    elif args.privacy:
+        run_privacy_benchmark()
 
 if __name__ == "__main__":
     main()

@@ -11,6 +11,11 @@ from nizam.distributed import NizamNode, NizamFederatedServer
 from nizam.pilots.defense import UAVSwarmTacticalSimulator
 from nizam.pilots.health import EdgeDiagnosticsAssistant, SmartDrugDiscoverySimulator
 from nizam.pilots.education import PersonalizedLearningAssistant
+from nizam.pilots.energy import SmartMicrogridOptimizer
+from nizam.pilots.cyber import SovereignCyberDefenseEngine
+from nizam.pruning import ModelPruner
+from nizam.privacy import DifferentialPrivacyEngine, SecureMultiPartyAggregator
+from nizam.quantum import QuantumFeatureMap
 from nizam.integrations import KureClient, T3AIClient, EnSosyalClient
 from nizam.storage import NizamDatabase
 from nizam.robotics import RobotKinematicsEngine
@@ -25,6 +30,11 @@ health_diag = EdgeDiagnosticsAssistant()
 drug_discovery = SmartDrugDiscoverySimulator()
 learning_assistant = PersonalizedLearningAssistant()
 robotics_engine = RobotKinematicsEngine()
+energy_optimizer = SmartMicrogridOptimizer()
+cyber_engine = SovereignCyberDefenseEngine()
+dp_engine = DifferentialPrivacyEngine(epsilon_budget=10.0, target_delta=1e-5)
+quantum_map = QuantumFeatureMap(num_qubits=2)
+model_pruner = ModelPruner()
 db = NizamDatabase()
 
 kure_client = KureClient()
@@ -34,6 +44,7 @@ ensosyal_client = EnSosyalClient()
 # State variables
 robotics_gps_jammed = False
 robotics_gps_spoofed = False
+energy_fdi_active = False
 
 # Federated learning setup
 fed_server = NizamFederatedServer(num_features=4, num_classes=3)
@@ -198,6 +209,105 @@ def toggle_robotics_spoofing():
     robotics_gps_spoofed = not robotics_gps_spoofed
     db.log_security_event("ROBOTICS_GPS_SPOOFING", "EKF-Nav-Engine", "WARNING" if robotics_gps_spoofed else "NORMAL", f"GPS spoofing state set to {robotics_gps_spoofed}")
     return jsonify({"gps_spoofed": robotics_gps_spoofed})
+
+
+@app.route('/api/pruning/analyze', methods=['POST'])
+def prune_and_analyze():
+    data = request.json or {}
+    sparsity_target = float(data.get('sparsity_target', 0.5))
+    matrix_size = int(data.get('matrix_size', 256))
+    
+    # Generate test weight matrix
+    weights = np.random.randn(matrix_size, matrix_size).astype(np.float32)
+    pruned_w, mask, actual_sparsity = model_pruner.unstructured_magnitude_prune(weights, sparsity_target)
+    analysis = model_pruner.analyze_sparsity(pruned_w)
+    
+    # Verify sparse matmul vs dense
+    x = np.random.randn(matrix_size).astype(np.float32)
+    csr = model_pruner.to_csr(pruned_w)
+    sparse_out = model_pruner.sparse_matmul_vector(csr, x)
+    dense_out = np.dot(pruned_w, x)
+    error = float(np.max(np.abs(sparse_out - dense_out)))
+    
+    return jsonify({
+        "status": "success",
+        "target_sparsity": sparsity_target,
+        "actual_sparsity_achieved": round(actual_sparsity * 100.0, 2),
+        "analysis": analysis,
+        "matmul_verification_error": error
+    })
+
+
+@app.route('/api/privacy/status', methods=['GET'])
+def get_privacy_status():
+    report = dp_engine.get_privacy_report()
+    return jsonify(report)
+
+
+@app.route('/api/privacy/apply-dp', methods=['POST'])
+def apply_differential_privacy():
+    data = request.json or {}
+    epsilon = float(data.get('epsilon', 0.5))
+    mechanism = data.get('mechanism', 'Laplace')
+    
+    sample_weights = np.random.randn(10, 10).astype(np.float32)
+    clipped_w, _ = dp_engine.clip_gradients(sample_weights, max_l2_norm=1.0)
+    
+    if mechanism.lower() == 'gaussian':
+        noisy_w = dp_engine.add_gaussian_noise(clipped_w, sensitivity=1.0, epsilon=epsilon, delta=1e-5)
+    else:
+        noisy_w = dp_engine.add_laplace_noise(clipped_w, sensitivity=1.0, epsilon=epsilon)
+        
+    db.log_security_event("DP_NOISE_INJECTION", "Server-Aggregator", "SUCCESS", f"Applied {mechanism} DP with eps={epsilon}")
+    
+    return jsonify({
+        "status": "success",
+        "mechanism": mechanism,
+        "epsilon_applied": epsilon,
+        "privacy_report": dp_engine.get_privacy_report()
+    })
+
+
+@app.route('/api/energy/step', methods=['GET'])
+def energy_step():
+    global energy_fdi_active
+    res = energy_optimizer.step_simulation(fdi_attack_active=energy_fdi_active)
+    return jsonify(res)
+
+
+@app.route('/api/energy/toggle-fdi', methods=['POST'])
+def toggle_energy_fdi():
+    global energy_fdi_active
+    energy_fdi_active = not energy_fdi_active
+    db.log_security_event("ENERGY_FDI_ATTACK_SIM", "Microgrid-Sensor", "WARNING" if energy_fdi_active else "NORMAL", f"FDI cyber-attack active: {energy_fdi_active}")
+    return jsonify({"fdi_active": energy_fdi_active})
+
+
+@app.route('/api/cyber/inspect', methods=['POST'])
+def cyber_inspect():
+    data = request.json or {}
+    packet_count = int(data.get('packet_count', 10))
+    attack_type = data.get('inject_attack', None)
+    
+    res = cyber_engine.inspect_packet_stream(packet_count=packet_count, inject_attack=attack_type)
+    return jsonify(res)
+
+
+@app.route('/api/quantum/kernel', methods=['POST'])
+def compute_quantum_kernel():
+    data = request.json or {}
+    vec_a = data.get('vector_a', [0.5, -0.2])
+    vec_b = data.get('vector_b', [0.4, -0.1])
+    
+    kernel_val = quantum_map.compute_quantum_kernel(vec_a, vec_b)
+    feats_a = [round(float(v), 4) for v in quantum_map.get_quantum_features(vec_a)]
+    feats_b = [round(float(v), 4) for v in quantum_map.get_quantum_features(vec_b)]
+    
+    return jsonify({
+        "quantum_kernel_fidelity": round(kernel_val, 4),
+        "quantum_state_a": feats_a,
+        "quantum_state_b": feats_b
+    })
 
 
 @app.route('/api/pqc/test-tunnel', methods=['POST'])

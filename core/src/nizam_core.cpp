@@ -49,6 +49,52 @@ extern "C" {
         }
     }
 
+    NIZAM_API void gemm_int8_vector(const int8_t* weights, const int8_t* input, float* output, int rows, int cols, float scale_w, float scale_x) {
+        float combined_scale = scale_w * scale_x;
+        for (int r = 0; r < rows; ++r) {
+            int32_t acc = 0;
+            int offset = r * cols;
+            for (int c = 0; c < cols; ++c) {
+                acc += static_cast<int32_t>(weights[offset + c]) * static_cast<int32_t>(input[c]);
+            }
+            output[r] = static_cast<float>(acc) * combined_scale;
+        }
+    }
+
+    NIZAM_API void gemm_int4_vector(const int8_t* weights, const int8_t* input, float* output, int rows, int cols, float scale_w, float scale_x) {
+        float combined_scale = scale_w * scale_x;
+        for (int r = 0; r < rows; ++r) {
+            int32_t acc = 0;
+            int offset = r * cols;
+            for (int c = 0; c < cols; ++c) {
+                acc += static_cast<int32_t>(weights[offset + c]) * static_cast<int32_t>(input[c]);
+            }
+            output[r] = static_cast<float>(acc) * combined_scale;
+        }
+    }
+
+    NIZAM_API float sparse_dot_product(const int* indices, const float* values, int nnz, const float* dense_vec) {
+        float dot = 0.0f;
+        for (int i = 0; i < nnz; ++i) {
+            dot += values[i] * dense_vec[indices[i]];
+        }
+        return dot;
+    }
+
+    NIZAM_API float vector_cosine_similarity(const float* a, const float* b, int size) {
+        float dot = 0.0f;
+        float norm_a = 0.0f;
+        float norm_b = 0.0f;
+        for (int i = 0; i < size; ++i) {
+            dot += a[i] * b[i];
+            norm_a += a[i] * a[i];
+            norm_b += b[i] * b[i];
+        }
+        float denom = std::sqrt(norm_a) * std::sqrt(norm_b);
+        if (denom < 1e-9f) return 0.0f;
+        return dot / denom;
+    }
+
     NIZAM_API void simulate_hardware_vector_ops(const float* a, const float* b, float* result, int size, int hardware_type) {
         // hardware_type: 0 for Default CPU, 1 for ARM NEON, 2 for RISC-V Vector, 3 for NVIDIA Jetson GPU
         // Simulates optimized element-wise vector addition with estimated latency reductions

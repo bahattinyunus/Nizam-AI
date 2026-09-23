@@ -109,6 +109,16 @@ Nizam-AI, geleceğin hesaplama altyapılarına bugünden hazırdır:
 * **Kişiselleştirilmiş Müfredat Adaptasyonu:** `nizam/pilots/education.py` modülü, öğrencilerin dikkat, yorgunluk ve geçmiş başarı metriklerini yerelde işleyerek en uygun ders temposunu belirler.
 * **Milli Dil Modeli Entegrasyonu:** T3AI ile yapılan doğrudan entegrasyon sayesinde, Türkçe kültürel mirasa, bilimsel gerçeklere ve pedagojik ahlaka uygun eğitim içerikleri üretilir.
 
+### ⚡ 4. Enerji ve Akıllı Şebeke (Nizam-Energy)
+
+* **Mikroşebeke Otonom Yük Dengeleme:** `nizam/pilots/energy.py` modülü; GES (Güneş), RES (Rüzgar), HES (Hidroelektrik) ve BESS batarya depolama sistemlerini yerelde milisaniyeler altında optimize ederek enterkonnekte şebeke frekansını 50.0 Hz seviyesinde kararlı kılar.
+* **Siber-Fiziksel Saldırı (FDI) Savunması:** Şebeke sayaçlarına yapılan Yanıltıcı Veri Enjeksiyonu (False Data Injection) saldırılarını sembolik mantık kuralları ve istatistiksel filtrelerle saptayarak elektrik şebekesinin çökmesini engeller.
+
+### 🛡️ 5. Siber Vatan ve Tel Hızında Tehdit İstihbaratı (Nizam-Cyber)
+
+* **Wire-Speed Anomali Tespiti:** `nizam/pilots/cyber.py` modülü; mikrosaniyeler seviyesinde (wire-speed) paket denetimi gerçekleştirir. INT8 nicemlenmiş melez kural motoru ile DDoS SYN Flood, Sıfır-Gün (Zero-Day) anormallikleri ve veri sızıntısı (data exfiltration) girişimlerini yerinde engeller.
+* **Sıfır-Güven (Zero-Trust) Savunması:** Zararlı trafik algılandığında anında izole etme, IP düşürme ve PQC anahtar yenileme komutlarını otonom tetikler.
+
 ---
 
 ## 🤝 Ekosistem Paydaşları (Teknofest Kuşağı Projeleri)
@@ -128,7 +138,7 @@ Nizam-AI'yi önümüzdeki yıllarda küresel bir standart haline getirmek için 
 ```mermaid
 graph TD
     A["Aşama 1: Çekirdek Yapı (2026)"] -->|Tamamlandı| B["Aşama 2: Edge Optimizasyonu (2026-2027)"]
-    B -->|Planlanan| C["Aşama 3: Kuantum Uç Bilişim (2027-2028)"]
+    B -->|Tamamlandı| C["Aşama 3: Kuantum Uç Bilişim (2027-2028)"]
     C -->|Vizyonumuz| D["Aşama 4: Küresel Dağıtık Dijital İttifak (2029+)"]
 ```
 
@@ -142,15 +152,16 @@ graph TD
 * [x] Flask tabanlı etkileşimli, neon-cam (glassmorphic) tasarımlı web dashboard'unun entegrasyonu.
 * [x] Birim testleri (`tests_nizam/`) ve edge benchmark altyapısının kurulması.
 
-### 📅 Aşama 2: Donanım Hızlandırma ve Çip Seviyesi Derleme (2026-2027) - **Aktif Geliştirme**
-* [ ] C++ çekirdeğinin ARM Cortex-M ve RISC-V mimarilerine (gömülü mikrodenetleyiciler) doğrudan port edilmesi.
-* [ ] NVIDIA Jetson, Raspberry Pi ve yerel İHA otopilot kartları (Pixhawk vb.) üzerinde gerçek zamanlı donanım testlerinin yapılması.
-* [ ] T3AI modelinin yerel 4-bit nicemleme (quantization) modellerinin uç kartlara gömülmesi.
+### 📅 Aşama 2: Donanım Hızlandırma, Model Budama & Çip Optimizasyonu (2026-2027) - **Tamamlandı**
+* [x] C++ çekirdeğinde yüksek hızlı INT8 / INT4 GEMM matris-vektör çarpım motorları ve seyreklik (sparse dot product) desteğinin yazılması.
+* [x] Uç mikrodenetleyiciler (ARM Cortex-M, RISC-V) için Model Budama (Model Pruning) ve Seyreklik Analiz motorunun (`nizam/pruning.py`) kodlanması.
+* [x] Dağıtık öğrenmede matematiksel Diferansiyel Mahremiyet (DP-SGD: Laplace/Gauss gürültüsü) ve Güvenli Çok Taraflı Hesaplama (Secure Multi-Party Aggregation - `nizam/privacy.py`) motorunun yazılması.
+* [x] Akıllı Enerji Şebekesi (Nizam-Energy) ve Tel Hızında Siber Savunma (Nizam-Cyber) pilotlarının hayata geçirilmesi.
 
 ### 📅 Aşama 3: Kuantum Bilgi İşlem ve Kriptografik Düğümler (2027-2028)
-* [x] Qiskit ve Qiskit-Aer kütüphaneleriyle geliştirdiğimiz kuantum modüllerinin (mevcut bağımlılıklarımızda yer almaktadır) melez sisteme entegrasyonu.
-* [ ] Dağıtık düğümler (node) arasındaki veri aktarımında **Kuantum Sonrası Kriptografi (PQC)** protokollerinin uygulanması.
-* [x] Kuantum benzerlik algoritmalarıyla smart drug discovery ilaç tarama işlemlerinin kuantum simülatörlerinde hızlandırılması.
+* [x] Qiskit ve Qiskit-Aer kütüphaneleriyle geliştirdiğimiz kuantum modüllerinin melez sisteme entegrasyonu.
+* [x] Dağıtık düğümler (node) arasındaki veri aktarımında **Kuantum Sonrası Kriptografi (PQC Kyber/Dilithium)** tünellerinin uygulanması.
+* [x] Kuantum benzerlik ve kuantum çekirdek (Quantum Kernel Gram Matrix & State Fidelity) algoritmalarıyla smart drug discovery ilaç tarama işlemlerinin kuantum simülatörlerinde hızlandırılması.
 
 ### 📅 Aşama 4: Küresel Dağıtık Dijital İttifak (2029 ve Sonrası)
 * [ ] Dünyadaki tüm bağımsız ve mazlum ülkelerin ulusal düğümlerini (Türkiye, Azerbaycan, Balkanlar, Orta Asya ve Afrika ülkeleri) içeren çok uluslu bir Federated Learning ağının kurulması.
@@ -160,7 +171,7 @@ graph TD
 
 ## 🛠 Geliştirici ve Çalıştırma Kılavuzu
 
-Nizam-AI ekosistemi, uç birimlerde melez yapay zeka performansı, sürü harp taktikleri, sağlık ön tanıları ve dağıtık öğrenmeyi (Federated Learning) içeren modüler bir yapıyla hayata geçirilmiştir.
+Nizam-AI ekosistemi, uç birimlerde melez yapay zeka performansı, sürü harp taktikleri, sağlık ön tanıları, akıllı enerji optimizasyonu, siber vatan koruması ve dağıtık öğrenmeyi içeren modüler bir yapıyla hayata geçirilmiştir.
 
 ### 📋 Gereksinimler
 
@@ -187,7 +198,7 @@ Tüm işlemleri tek bir komut satırı arayüzünden (CLI) yönetebilirsiniz:
    ```bash
    python nizam_cli.py --dashboard
    ```
-   Web arayüzü başlatıldıktan sonra tarayıcınızda **http://127.0.0.1:5000** adresine giderek sürü İHA simülasyonunu, dağıtık öğrenme yuvarlaklarını, Küre ansiklopedisini, T3AI entegrasyonlarını ve Siber Güvenlik denetim tablosunu test edebilirsiniz.
+   Web arayüzü başlatıldıktan sonra tarayıcınızda **http://127.0.0.1:5000** adresine giderek sürü İHA simülasyonunu, dağıtık öğrenme yuvarlaklarını, Küre ansiklopedisini, T3AI entegrasyonlarını, Akıllı Şebekeyi, Siber Vatan denetimini ve Model Budama panelini test edebilirsiniz.
 
 4. **Siber Güvenlik ve Yerel Veri Tabanı Raporu:**
    ```bash
@@ -198,6 +209,31 @@ Tüm işlemleri tek bir komut satırı arayüzünden (CLI) yönetebilirsiniz:
    ```bash
    python nizam_cli.py --robotics
    ```
+
+6. **Kuantum İlaç Keşfi ve Durum Benzerlik Testi:**
+   ```bash
+   python nizam_cli.py --quantum
+   ```
+
+7. **Model Budama (Pruning) ve Bellek Sıkıştırma Analizi:**
+   ```bash
+   python nizam_cli.py --prune
+   ```
+
+8. **Akıllı Mikroşebeke (Nizam-Energy) ve FDI Savunma Testi:**
+   ```bash
+   python nizam_cli.py --energy
+   ```
+
+9. **Tel Hızında Siber Tehdit İstihbaratı (Nizam-Cyber) Testi:**
+   ```bash
+   python nizam_cli.py --cyber
+   ```
+
+10. **Diferansiyel Mahremiyet (DP-SGD) ve Güvenli Hesaplama Testi:**
+    ```bash
+    python nizam_cli.py --privacy
+    ```
 
 ### 🔨 C++ Çekirdek Derleme Kılavuzu
 

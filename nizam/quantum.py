@@ -113,3 +113,26 @@ class QuantumFeatureMap:
                 return self.simulated_encode_and_measure(features_arr)
         else:
             return self.simulated_encode_and_measure(features_arr)
+
+    def compute_quantum_kernel(self, features_a: np.ndarray, features_b: np.ndarray) -> float:
+        """
+        Computes quantum kernel inner product |<psi(a)|psi(b)>|^2 between two feature vectors.
+        Maps classical data into high-dimensional Hilbert space for sovereign classification.
+        """
+        q_a = self.get_quantum_features(features_a)
+        q_b = self.get_quantum_features(features_b)
+        # Quantum state fidelity approximation using probability overlap
+        overlap = np.sum(np.sqrt(np.clip(q_a * q_b, 0.0, 1.0)))
+        fidelity = float(overlap ** 2)
+        return float(np.clip(fidelity, 0.0, 1.0))
+
+    def compute_quantum_fidelity(self, state_a: np.ndarray, state_b: np.ndarray) -> float:
+        """
+        Computes transition probability between two quantum probability vectors.
+        """
+        a = np.array(state_a, dtype=np.float32)
+        b = np.array(state_b, dtype=np.float32)
+        # Bhatacharyya coefficient squared
+        bc = np.sum(np.sqrt(np.clip(a * b, 0.0, 1.0)))
+        return float(np.clip(bc ** 2, 0.0, 1.0))
+

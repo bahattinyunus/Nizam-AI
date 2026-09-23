@@ -26,6 +26,19 @@ extern "C" {
     // Dequantize 4-bit back to float
     NIZAM_API void dequantize_int4(const int8_t* input, float* output, int size, float scale, int8_t zero_point);
 
+    // Fast INT8 Matrix-Vector multiplication (GEMM)
+    // weights: rows x cols (int8), input: cols (int8), output: rows (float)
+    NIZAM_API void gemm_int8_vector(const int8_t* weights, const int8_t* input, float* output, int rows, int cols, float scale_w, float scale_x);
+
+    // Fast INT4 Matrix-Vector multiplication (GEMM)
+    NIZAM_API void gemm_int4_vector(const int8_t* weights, const int8_t* input, float* output, int rows, int cols, float scale_w, float scale_x);
+
+    // Fast Sparse Dot Product (evaluates non-zero indices)
+    NIZAM_API float sparse_dot_product(const int* indices, const float* values, int nnz, const float* dense_vec);
+
+    // Fast Vector Cosine Similarity
+    NIZAM_API float vector_cosine_similarity(const float* a, const float* b, int size);
+
     // Simulated hardware vector instruction acceleration (e.g. ARM NEON or RISC-V Vector)
     // multiplier: factor simulating acceleration (e.g. 4 for NEON, 8 for RVV)
     NIZAM_API void simulate_hardware_vector_ops(const float* a, const float* b, float* result, int size, int hardware_type);

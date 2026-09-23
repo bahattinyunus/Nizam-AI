@@ -76,6 +76,47 @@ if HAS_CPP_CORE:
     ]
     _lib.dequantize_int4.restype = None
 
+    # void gemm_int8_vector(const int8_t* weights, const int8_t* input, float* output, int rows, int cols, float scale_w, float scale_x);
+    _lib.gemm_int8_vector.argtypes = [
+        ctypes.POINTER(ctypes.c_int8),
+        ctypes.POINTER(ctypes.c_int8),
+        ctypes.POINTER(ctypes.c_float),
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_float,
+        ctypes.c_float
+    ]
+    _lib.gemm_int8_vector.restype = None
+
+    # void gemm_int4_vector(const int8_t* weights, const int8_t* input, float* output, int rows, int cols, float scale_w, float scale_x);
+    _lib.gemm_int4_vector.argtypes = [
+        ctypes.POINTER(ctypes.c_int8),
+        ctypes.POINTER(ctypes.c_int8),
+        ctypes.POINTER(ctypes.c_float),
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_float,
+        ctypes.c_float
+    ]
+    _lib.gemm_int4_vector.restype = None
+
+    # float sparse_dot_product(const int* indices, const float* values, int nnz, const float* dense_vec);
+    _lib.sparse_dot_product.argtypes = [
+        ctypes.POINTER(ctypes.c_int),
+        ctypes.POINTER(ctypes.c_float),
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_float)
+    ]
+    _lib.sparse_dot_product.restype = ctypes.c_float
+
+    # float vector_cosine_similarity(const float* a, const float* b, int size);
+    _lib.vector_cosine_similarity.argtypes = [
+        ctypes.POINTER(ctypes.c_float),
+        ctypes.POINTER(ctypes.c_float),
+        ctypes.c_int
+    ]
+    _lib.vector_cosine_similarity.restype = ctypes.c_float
+
     # void simulate_hardware_vector_ops(const float* a, const float* b, float* result, int size, int hardware_type);
     _lib.simulate_hardware_vector_ops.argtypes = [
         ctypes.POINTER(ctypes.c_float),
@@ -134,6 +175,33 @@ def py_simulate_hardware_vector_ops(a_list, b_list, hardware_type):
     a_arr = np.array(a_list, dtype=np.float32)
     b_arr = np.array(b_list, dtype=np.float32)
     return (a_arr + b_arr).tolist()
+
+def py_gemm_int8_vector(weights_arr, input_arr, scale_w, scale_x):
+    # weights: (rows, cols) int8, input: (cols,) int8
+    w = np.array(weights_arr, dtype=np.int32)
+    x = np.array(input_arr, dtype=np.int32)
+    acc = np.dot(w, x)
+    return (acc.astype(np.float32) * (scale_w * scale_x))
+
+def py_gemm_int4_vector(weights_arr, input_arr, scale_w, scale_x):
+    w = np.array(weights_arr, dtype=np.int32)
+    x = np.array(input_arr, dtype=np.int32)
+    acc = np.dot(w, x)
+    return (acc.astype(np.float32) * (scale_w * scale_x))
+
+def py_sparse_dot_product(indices, values, dense_vec):
+    indices_arr = np.array(indices, dtype=np.int64)
+    values_arr = np.array(values, dtype=np.float32)
+    dense_arr = np.array(dense_vec, dtype=np.float32)
+    return float(np.sum(values_arr * dense_arr[indices_arr]))
+
+def py_vector_cosine_similarity(a, b):
+    a_arr = np.array(a, dtype=np.float32)
+    b_arr = np.array(b, dtype=np.float32)
+    denom = np.linalg.norm(a_arr) * np.linalg.norm(b_arr)
+    if denom < 1e-9:
+        return 0.0
+    return float(np.dot(a_arr, b_arr) / denom)
 
 def py_evaluate_symbolic_clause(features, conditions):
     # conditions is a list of tuples: (feature_idx, relation, threshold)
@@ -220,6 +288,63 @@ def dequantize_int4(int8_list, scale, zero_point):
     else:
         return py_dequantize_int4(int8_list, scale, zero_point)
 
+def gemm_int8_vector(weights, input_vec, scale_w=1.0, scale_x=1.0):
+    """
+    Fast INT8 matrix-vector multiplication with floating scale recovery.
+    """
+    weights_np = np.array(weights, dtype=np.int8)
+    input_np = np.array(input_vec, dtype=np.int8)
+    rows, cols = weights_np.shape
+    if HAS_CPP_CORE:
+        c_weights = (ctypes.c_int8 * (rows * cols))(*weights_np.flatten())
+        c_input = (ctypes.c_int8 * cols)(*input_np)
+        c_output = (ctypes.c_float * rows)()
+        _lib.gemm_int8_vector(c_weights, c_input, c_output, rows, cols, scale_w, scale_x)
+        return np.array(c_output, dtype=np.float32)
+    else:
+        return py_gemm_int8_vector(weights_np, input_np, scale_w, scale_x)
+
+def gemm_int4_vector(weights, input_vec, scale_w=1.0, scale_x=1.0):
+    """
+    Fast INT4 matrix-vector multiplication with floating scale recovery.
+    """
+    weights_np = np.array(weights, dtype=np.int8)
+    input_np = np.array(input_vec, dtype=np.int8)
+    rows, cols = weights_np.shape
+    if HAS_CPP_CORE:
+        c_weights = (ctypes.c_int8 * (rows * cols))(*weights_np.flatten())
+        c_input = (ctypes.c_int8 * cols)(*input_np)
+        c_output = (ctypes.c_float * rows)()
+        _lib.gemm_int4_vector(c_weights, c_input, c_output, rows, cols, scale_w, scale_x)
+        return np.array(c_output, dtype=np.float32)
+    else:
+        return py_gemm_int4_vector(weights_np, input_np, scale_w, scale_x)
+
+def sparse_dot_product(indices, values, dense_vec):
+    """
+    Fast sparse dot product using indexed evaluation.
+    """
+    if HAS_CPP_CORE:
+        nnz = len(indices)
+        c_indices = (ctypes.c_int * nnz)(*indices)
+        c_values = (ctypes.c_float * nnz)(*values)
+        c_dense = (ctypes.c_float * len(dense_vec))(*dense_vec)
+        return float(_lib.sparse_dot_product(c_indices, c_values, nnz, c_dense))
+    else:
+        return py_sparse_dot_product(indices, values, dense_vec)
+
+def vector_cosine_similarity(a, b):
+    """
+    Computes vector cosine similarity in [-1.0, 1.0].
+    """
+    if HAS_CPP_CORE:
+        size = len(a)
+        c_a = (ctypes.c_float * size)(*a)
+        c_b = (ctypes.c_float * size)(*b)
+        return float(_lib.vector_cosine_similarity(c_a, c_b, size))
+    else:
+        return py_vector_cosine_similarity(a, b)
+
 def simulate_hardware_vector_ops(a_list, b_list, hardware_type=0):
     """
     Simulates hardware instruction vector operations for benchmarks.
@@ -256,3 +381,4 @@ def evaluate_symbolic_clause(features, conditions):
         return bool(result)
     else:
         return bool(py_evaluate_symbolic_clause(features, conditions))
+

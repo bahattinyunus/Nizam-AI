@@ -12,7 +12,11 @@ document.addEventListener('DOMContentLoaded', () => {
         'education': { title: 'Kişiselleştirilmiş Eğitim', subtitle: 'Yerel Metriklerle Müfredat Adaptasyonu ve T3AI Entegrasyonu' },
         'federated': { title: 'Dağıtık Öğrenme Konsolu', subtitle: 'Privacy-Preserving Ağırlık Birleştirme (FedAvg) Yönetimi' },
         'security': { title: 'Siber Güvenlik & Veri Tabanı', subtitle: 'PQC İmza Doğrulama, Byzantine Defansı ve Yerel SQLite Denetimi' },
-        'robotics': { title: 'Otonom Robotik & EKF Seyrüsefer', subtitle: 'Extended Kalman Filter ile Gürültülü Sensör Kestirimi ve PQC Tünelleme' }
+        'robotics': { title: 'Otonom Robotik & EKF Seyrüsefer', subtitle: 'Extended Kalman Filter ile Gürültülü Sensör Kestirimi ve PQC Tünelleme' },
+        'energy': { title: 'Akıllı Mikroşebeke (Nizam-Energy)', subtitle: 'Milli Yenilenebilir Enerji Dağıtımı ve Siber-Fiziksel Savunma' },
+        'cyber': { title: 'Siber Vatan (Nizam-Cyber)', subtitle: 'Tel Hızında Paket Denetimi ve Sıfır-Gün Tehdit Savunması' },
+        'pruning': { title: 'Model Sıkıştırma ve Budama', subtitle: 'Edge ve Gömülü Çipler İçin Ağırlık Budama ve Seyreklik Analizi' },
+        'privacy': { title: 'Diferansiyel Mahremiyet (DP-SGD)', subtitle: 'Matematiksel Epsilon Bütçesi ve Güvenli Hesaplama (SMP)' }
     };
 
     let roboticsInterval = null;
@@ -673,6 +677,163 @@ document.addEventListener('DOMContentLoaded', () => {
                     pqcConsoleDisplay.innerHTML = `<div class="chat-bubble bot"><p>${log}</p></div>`;
                 })
                 .catch(err => console.error("PQC Tunnel test error:", err));
+        });
+    }
+
+    // --- TAB 8: SMART ENERGY MICROGRID HANDLERS ---
+    const stepEnergyBtn = document.getElementById('step-energy-btn');
+    const toggleEnergyFdiBtn = document.getElementById('toggle-energy-fdi-btn');
+
+    function fetchEnergyStep() {
+        fetch('/api/energy/step')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('energy-freq-val').textContent = data.grid_frequency_hz;
+                document.getElementById('energy-gen-val').textContent = data.total_generation_kw;
+                document.getElementById('energy-demand-val').textContent = data.total_demand_kw;
+                document.getElementById('energy-soc-val').textContent = data.battery_soc_pct;
+                document.getElementById('energy-battery-action').textContent = data.battery_action;
+                document.getElementById('energy-self-sufficiency').textContent = `%${data.self_sufficiency_pct}`;
+                document.getElementById('energy-carbon-saved').textContent = `${data.carbon_saved_kg} kg`;
+
+                const fdiStatus = document.getElementById('energy-fdi-status');
+                if (data.fdi_attack_active) {
+                    fdiStatus.textContent = "AKTİF (Siber Saldırı Algılandı!)";
+                    fdiStatus.className = "text-rose";
+                } else {
+                    fdiStatus.textContent = "Pasif (Normal Şebeke)";
+                    fdiStatus.className = "text-emerald";
+                }
+            })
+            .catch(err => console.error("Energy step error:", err));
+    }
+
+    if (stepEnergyBtn) stepEnergyBtn.addEventListener('click', fetchEnergyStep);
+    if (toggleEnergyFdiBtn) {
+        toggleEnergyFdiBtn.addEventListener('click', () => {
+            fetch('/api/energy/toggle-fdi', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.fdi_active) {
+                        toggleEnergyFdiBtn.classList.add('active');
+                        toggleEnergyFdiBtn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> FDI Saldırısını Kapat';
+                    } else {
+                        toggleEnergyFdiBtn.classList.remove('active');
+                        toggleEnergyFdiBtn.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> FDI Siber Saldırı Enjekte Et';
+                    }
+                    fetchEnergyStep();
+                })
+                .catch(err => console.error("Toggle FDI error:", err));
+        });
+    }
+
+    // --- TAB 9: CYBER DEFENSE HANDLERS ---
+    const cyberInspectCleanBtn = document.getElementById('cyber-inspect-clean-btn');
+    const cyberInjectDdosBtn = document.getElementById('cyber-inject-ddos-btn');
+    const cyberInjectExfilBtn = document.getElementById('cyber-inject-exfil-btn');
+    const cyberAlertsDisplay = document.getElementById('cyber-alerts-display');
+
+    function runCyberInspection(injectAttack = null) {
+        fetch('/api/cyber/inspect', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ packet_count: 10, inject_attack: injectAttack })
+        })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('cyber-packets-count').textContent = data.total_inspected_lifetime;
+                document.getElementById('cyber-threats-count').textContent = data.total_blocked_lifetime;
+                document.getElementById('cyber-latency-val').textContent = data.wire_speed_latency_us;
+
+                let html = '';
+                if (data.threats_list && data.threats_list.length > 0) {
+                    data.threats_list.forEach(t => {
+                        html += `<div class="chat-bubble bot" style="border-left: 3px solid #f43f5e; margin-bottom: 8px;">
+                            <p><strong class="text-rose">[TEHDİT ENGELLENDİ] ${t.packet_id}</strong> - Tür: <span class="text-amber">${t.threat_type}</span> | Güven: %${Math.round(t.confidence*100)}<br>
+                            <small class="text-cyan">${t.countermeasure}</small></p>
+                        </div>`;
+                    });
+                } else {
+                    html = `<div class="chat-bubble bot"><p class="text-emerald"><i class="fa-solid fa-circle-check"></i> İncelenen 10 ağ paketi temiz. Herhangi bir anomali tespit edilmedi.</p></div>`;
+                }
+                cyberAlertsDisplay.innerHTML = html;
+            })
+            .catch(err => console.error("Cyber inspect error:", err));
+    }
+
+    if (cyberInspectCleanBtn) cyberInspectCleanBtn.addEventListener('click', () => runCyberInspection(null));
+    if (cyberInjectDdosBtn) cyberInjectDdosBtn.addEventListener('click', () => runCyberInspection("DDOS_SYN_FLOOD"));
+    if (cyberInjectExfilBtn) cyberInjectExfilBtn.addEventListener('click', () => runCyberInspection("DATA_EXFILTRATION"));
+
+    // --- TAB 10: MODEL PRUNING & COMPRESSION HANDLERS ---
+    const pruneSlider = document.getElementById('prune-slider');
+    const pruneSliderLabel = document.getElementById('prune-slider-label');
+    const runPruneBtn = document.getElementById('run-prune-btn');
+
+    if (pruneSlider && pruneSliderLabel) {
+        pruneSlider.addEventListener('input', () => {
+            pruneSliderLabel.textContent = `${pruneSlider.value}%`;
+        });
+    }
+
+    if (runPruneBtn) {
+        runPruneBtn.addEventListener('click', () => {
+            const targetSp = parseFloat(pruneSlider ? pruneSlider.value : 50) / 100.0;
+            fetch('/api/pruning/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sparsity_target: targetSp, matrix_size: 256 })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    const an = data.analysis;
+                    document.getElementById('prune-sparsity-val').textContent = `%${an.sparsity_percentage}`;
+                    document.getElementById('prune-flops-val').textContent = `%${an.estimated_flops_reduction_pct}`;
+                    document.getElementById('prune-mcu-val').textContent = an.microcontroller_friendly ? "HAZIR (Uyumlu)" : "YÜKSEK";
+                    
+                    const mem = an.memory_footprint_kb;
+                    document.getElementById('mem-fp32').textContent = `${mem.fp32} KB`;
+                    document.getElementById('mem-csr').textContent = `${mem.sparse_csr} KB`;
+                    document.getElementById('mem-int8').textContent = `${mem.int8} KB`;
+                    document.getElementById('mem-int4').textContent = `${mem.int4} KB`;
+                })
+                .catch(err => console.error("Pruning error:", err));
+        });
+    }
+
+    // --- TAB 11: DIFFERENTIAL PRIVACY HANDLERS ---
+    const applyDpBtn = document.getElementById('apply-dp-btn');
+    const dpMechanismSelect = document.getElementById('dp-mechanism-select');
+    const dpEpsInput = document.getElementById('dp-eps-input');
+
+    function fetchPrivacyStatus() {
+        fetch('/api/privacy/status')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('dp-max-eps').textContent = data.max_epsilon;
+                document.getElementById('dp-spent-eps').textContent = data.spent_epsilon;
+                document.getElementById('dp-rating').textContent = data.privacy_guarantee_rating;
+            })
+            .catch(err => console.error("Privacy status error:", err));
+    }
+
+    if (applyDpBtn) {
+        applyDpBtn.addEventListener('click', () => {
+            const mech = dpMechanismSelect ? dpMechanismSelect.value : 'Laplace';
+            const eps = parseFloat(dpEpsInput ? dpEpsInput.value : 0.5);
+            fetch('/api/privacy/apply-dp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mechanism: mech, epsilon: eps })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    const rep = data.privacy_report;
+                    document.getElementById('dp-max-eps').textContent = rep.max_epsilon;
+                    document.getElementById('dp-spent-eps').textContent = rep.spent_epsilon;
+                    document.getElementById('dp-rating').textContent = rep.privacy_guarantee_rating;
+                })
+                .catch(err => console.error("Apply DP error:", err));
         });
     }
 
