@@ -84,6 +84,10 @@ Büyük modellerdeki ilerleme vizyonumuz, teravatlarca enerji tüketen ruhsuz ve
 
 ### 4. Kuantum Özellik Haritalama (Quantum Feature Map)
 
+<p align="center">
+  <img src="assets/nizam_quantum_banner.png" alt="Nizam-AI Quantum & Cyber Banner" width="100%">
+</p>
+
 Nizam-AI, geleceğin hesaplama altyapılarına bugünden hazırdır:
 * **Qiskit ile Kübit Kodlaması:** Girdileri kuantum durumlarına (superposition) taşıyan, Ry rotasyonları ve CNOT dolaşıklık (entanglement) kapıları kullanan bir kuantum özellik katmanı barındırır.
 * **Milli Güvenlik ve Şifreleme:** Kuantum sonrası kriptografi (PQC) adımlarını simüle eden ve veri transferlerini kuantum gürültüsüne karşı koruyan koruyucu katmanlar sunar.
@@ -94,6 +98,10 @@ Nizam-AI, geleceğin hesaplama altyapılarına bugünden hazırdır:
 ## 🌍 Uygulama Alanları ve Sektörel Pilotlar
 
 ### 🛡️ 1. Savunma ve Elektronik Harp (Nizam-Swarm)
+
+<p align="center">
+  <img src="assets/nizam_swarm_banner.png" alt="Nizam-AI Autonomous Swarm & Robotics Banner" width="100%">
+</p>
 
 * **Simülasyon Detayları:** `nizam/pilots/defense.py` bünyesindeki multi-agent İHA simülasyonumuz, merkezi bir kontrol istasyonuna ihtiyaç duymadan, yerel RF haberleşme menzillerinde otonom sürü (swarm) zekasıyla hareket eder.
 * **Elektronik Harp Dayanıklılığı:** Sinyal kesici (jamming) unsurlar algılandığında, otonom düğümler yerel kararlar alarak kaçış ve üsse dönüş manevralarını tamamen lokal algoritmalarla çalıştırır.
@@ -110,6 +118,10 @@ Nizam-AI, geleceğin hesaplama altyapılarına bugünden hazırdır:
 * **Milli Dil Modeli Entegrasyonu:** T3AI ile yapılan doğrudan entegrasyon sayesinde, Türkçe kültürel mirasa, bilimsel gerçeklere ve pedagojik ahlaka uygun eğitim içerikleri üretilir.
 
 ### ⚡ 4. Enerji ve Akıllı Şebeke (Nizam-Energy)
+
+<p align="center">
+  <img src="assets/nizam_energy_banner.png" alt="Nizam-AI Smart Energy & Microgrid Banner" width="100%">
+</p>
 
 * **Mikroşebeke Otonom Yük Dengeleme:** `nizam/pilots/energy.py` modülü; GES (Güneş), RES (Rüzgar), HES (Hidroelektrik) ve BESS batarya depolama sistemlerini yerelde milisaniyeler altında optimize ederek enterkonnekte şebeke frekansını 50.0 Hz seviyesinde kararlı kılar.
 * **Siber-Fiziksel Saldırı (FDI) Savunması:** Şebeke sayaçlarına yapılan Yanıltıcı Veri Enjeksiyonu (False Data Injection) saldırılarını sembolik mantık kuralları ve istatistiksel filtrelerle saptayarak elektrik şebekesinin çökmesini engeller.
