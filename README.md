@@ -268,3 +268,7 @@ Eğer siz de makinenin değil, Eşref-i Mahlukat olan insanın hür iradesiyle d
 **Yolumuz açık, geleceğimiz hür olsun!**
 
 ---
+
+<p align="center">
+  <sub>Design by <strong>Arat Dynamics</strong></sub>
+</p>
